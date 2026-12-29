@@ -2,13 +2,13 @@ import pytest
 
 from helpers import (
     INVALID_FIELD_CASES,
+    JSON_HEADERS,
+    NON_OBJECT_BODY_CASES,
     assert_book_shape,
     assert_error,
     assert_invalid_json,
     assert_validation_error,
 )
-
-JSON_HEADERS = {"Content-Type": "application/json"}
 
 
 @pytest.mark.positive
@@ -23,9 +23,9 @@ def test_partial_update_changes_only_given_field(api, base_url, created_book):
 @pytest.mark.positive
 def test_full_update_changes_all_fields(api, base_url, created_book):
     update = {
-        "name": "Clean Code (2nd printing)",
-        "author": "R. C. Martin",
-        "year": "2009",
+        "name": "Balkanskie upiory. Podroz przez historie",
+        "author": "Robert D. Kaplan",
+        "year": "2022",
         "available": 1,
     }
 
@@ -88,8 +88,9 @@ def test_update_rejects_invalid_field_and_keeps_book_unchanged(api, base_url, cr
 
 
 @pytest.mark.negative
-def test_update_rejects_array_body(api, base_url, created_book):
-    res = api.put(f"{base_url}/books/{created_book['id']}", json=["not", "an", "object"])
+@pytest.mark.parametrize("request_kwargs", NON_OBJECT_BODY_CASES)
+def test_update_rejects_non_object_body(api, base_url, created_book, request_kwargs):
+    res = api.put(f"{base_url}/books/{created_book['id']}", **request_kwargs)
 
     assert_validation_error(res, "JSON object")
 

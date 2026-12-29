@@ -6,7 +6,7 @@ from helpers import assert_book_shape, assert_error
 @pytest.mark.positive
 def test_list_books_contains_created_books(api, base_url, book_factory):
     first = book_factory()
-    second = book_factory(name="The Pragmatic Programmer")
+    second = book_factory(name="Balkanskie upiory")
 
     res = api.get(f"{base_url}/books")
 

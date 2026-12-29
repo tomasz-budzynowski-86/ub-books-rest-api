@@ -1,9 +1,9 @@
-import json
-
 import pytest
 
 from helpers import (
     INVALID_FIELD_CASES,
+    JSON_HEADERS,
+    NON_OBJECT_BODY_CASES,
     REQUIRED_FIELDS,
     assert_book_shape,
     assert_error,
@@ -11,17 +11,15 @@ from helpers import (
     assert_validation_error,
 )
 
-JSON_HEADERS = {"Content-Type": "application/json"}
-
 
 @pytest.mark.positive
-def test_create_book_returns_201_and_echoes_fields(api, base_url, valid_book_payload, book_factory):
+def test_create_book_returns_201_and_echoes_fields(api, base_url, valid_book_payload, created_ids):
     res = api.post(f"{base_url}/books", json=valid_book_payload)
 
     assert res.status_code == 201
     assert "application/json" in res.headers.get("Content-Type", "")
     book = res.json()
-    book_factory.track(book)
+    created_ids.append(book["id"])
     assert_book_shape(book)
     assert {k: book[k] for k in valid_book_payload} == valid_book_payload
 
@@ -42,14 +40,9 @@ def test_create_book_accepts_zero_available(book_factory):
 
 
 @pytest.mark.positive
-def test_create_book_ignores_unknown_fields_and_client_id(api, base_url, valid_book_payload, book_factory):
-    payload = {**valid_book_payload, "id": "client-id", "isbn": "123"}
+def test_create_book_ignores_unknown_fields_and_client_id(book_factory):
+    book = book_factory(id="client-id", isbn="123")
 
-    res = api.post(f"{base_url}/books", json=payload)
-
-    book = res.json()
-    book_factory.track(book)
-    assert res.status_code == 201
     assert_book_shape(book)
     assert book["id"] != "client-id"
 
@@ -80,18 +73,11 @@ def test_create_book_rejects_empty_payload(api, base_url):
 
 
 @pytest.mark.negative
-def test_create_book_rejects_array_body(api, base_url):
-    res = api.post(f"{base_url}/books", json=["not", "an", "object"])
+@pytest.mark.parametrize("request_kwargs", NON_OBJECT_BODY_CASES)
+def test_create_book_rejects_non_object_body(api, base_url, request_kwargs):
+    res = api.post(f"{base_url}/books", **request_kwargs)
 
     assert_validation_error(res, "JSON object")
-
-
-@pytest.mark.negative
-@pytest.mark.parametrize("raw_body", ["null", '"text"', "123"], ids=["null", "string", "number"])
-def test_create_book_rejects_non_object_json(api, base_url, raw_body):
-    res = api.post(f"{base_url}/books", data=raw_body, headers=JSON_HEADERS)
-
-    assert_invalid_json(res)
 
 
 @pytest.mark.negative
@@ -99,24 +85,6 @@ def test_create_book_rejects_malformed_json(api, base_url):
     res = api.post(f"{base_url}/books", data='{ "name": "Broken", ', headers=JSON_HEADERS)
 
     assert_invalid_json(res)
-
-
-@pytest.mark.negative
-def test_create_book_rejects_missing_body(api, base_url):
-    res = api.post(f"{base_url}/books")
-
-    assert_validation_error(res, "JSON object")
-
-
-@pytest.mark.negative
-def test_create_book_rejects_non_json_content_type(api, base_url, valid_book_payload):
-    res = api.post(
-        f"{base_url}/books",
-        data=json.dumps(valid_book_payload),
-        headers={"Content-Type": "text/plain"},
-    )
-
-    assert_validation_error(res, "JSON object")
 
 
 @pytest.mark.negative

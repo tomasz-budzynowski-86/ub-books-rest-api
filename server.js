@@ -1,5 +1,5 @@
 import express from 'express';
-import itemsRouter from './routes/items.js';
+import booksRouter from './routes/items.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -15,9 +15,9 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.json());
+app.use(express.json({ strict: false }));
 
-app.use('/books', itemsRouter);
+app.use('/books', booksRouter);
 
 app.use((req, res) => {
   res.status(404).json({ error: `Route not found: ${req.method} ${req.originalUrl}` });
@@ -29,18 +29,15 @@ app.use((err, req, res, next) => {
     return next(err);
   }
 
-  const status = err.status >= 400 && err.status < 500 ? err.status : 500;
-
-  if (status === 500) {
+  if (!(err.status >= 400 && err.status < 500)) {
     console.error(err);
     return res.status(500).json({ error: 'Internal server error' });
   }
 
-  const message = err.type === 'entity.parse.failed' ? 'Invalid JSON body' : err.message;
-  res.status(status).json({ error: message });
+  const error = err.type === 'entity.parse.failed' ? 'Invalid JSON body' : err.message;
+  res.status(err.status).json({ error });
 });
 
 app.listen(PORT, () => {
   console.log(`Library API listening on http://localhost:${PORT}`);
 });
-

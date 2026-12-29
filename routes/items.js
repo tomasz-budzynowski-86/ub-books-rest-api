@@ -4,31 +4,34 @@ import { randomUUID } from 'node:crypto';
 const router = Router();
 const books = new Map();
 
-const FIELDS = ['name', 'author', 'year', 'available'];
+const RULES = {
+  name: { isValid: isNonEmptyString, message: 'must be a non-empty string' },
+  author: { isValid: isNonEmptyString, message: 'must be a non-empty string' },
+  year: { isValid: isNonEmptyString, message: 'must be a non-empty string' },
+  available: { isValid: isNonNegativeInteger, message: 'must be a non-negative integer' },
+};
+const FIELDS = Object.keys(RULES);
+
+function isNonEmptyString(value) {
+  return typeof value === 'string' && value.trim() !== '';
+}
+
+function isNonNegativeInteger(value) {
+  return Number.isInteger(value) && value >= 0;
+}
 
 function validate(body, { requireAll }) {
-  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
     return ['Request body must be a JSON object'];
   }
 
-  const errors = [];
-
-  for (const field of FIELDS) {
+  const errors = FIELDS.flatMap((field) => {
     const value = body[field];
-
     if (value === undefined) {
-      if (requireAll) errors.push(`"${field}" is required`);
-      continue;
+      return requireAll ? [`"${field}" is required`] : [];
     }
-
-    if (field === 'available') {
-      if (!Number.isInteger(value) || value < 0) {
-        errors.push('"available" must be a non-negative integer');
-      }
-    } else if (typeof value !== 'string' || value.trim() === '') {
-      errors.push(`"${field}" must be a non-empty string`);
-    }
-  }
+    return RULES[field].isValid(value) ? [] : [`"${field}" ${RULES[field].message}`];
+  });
 
   if (!requireAll && FIELDS.every((field) => body[field] === undefined)) {
     errors.push(`At least one of ${FIELDS.join(', ')} is required`);
@@ -37,8 +40,18 @@ function validate(body, { requireAll }) {
   return errors;
 }
 
-function pick(body) {
-  return Object.fromEntries(FIELDS.filter((f) => body[f] !== undefined).map((f) => [f, body[f]]));
+function validateBody(options) {
+  return (req, res, next) => {
+    const errors = validate(req.body, options);
+    if (errors.length) {
+      return res.status(400).json({ error: 'Validation failed', details: errors });
+    }
+    next();
+  };
+}
+
+function pickFields(body) {
+  return Object.fromEntries(FIELDS.filter((field) => body[field] !== undefined).map((field) => [field, body[field]]));
 }
 
 function findBook(req, res, next) {
@@ -50,44 +63,47 @@ function findBook(req, res, next) {
   next();
 }
 
-// Add book to library
-router.post('/', (req, res) => {
-  const errors = validate(req.body, { requireAll: true });
-  if (errors.length) {
-    return res.status(400).json({ error: 'Validation failed', details: errors });
-  }
+function methodNotAllowed(allow) {
+  return (req, res) => {
+    res.set('Allow', allow);
+    if (req.method === 'OPTIONS') {
+      return res.end();
+    }
+    res.status(405).json({ error: `Method not allowed: ${req.method} ${req.originalUrl}` });
+  };
+}
 
-  const book = { id: randomUUID(), ...pick(req.body) };
-  books.set(book.id, book);
-  res.status(201).json(book);
-});
+router
+  .route('/')
+  // List all books in the library
+  .get((req, res) => {
+    res.json([...books.values()]);
+  })
+  // Add book to library
+  .post(validateBody({ requireAll: true }), (req, res) => {
+    const book = { id: randomUUID(), ...pickFields(req.body) };
+    books.set(book.id, book);
+    res.status(201).json(book);
+  })
+  .all(methodNotAllowed('GET, POST'));
 
-// List all books in the library
-router.get('/', (req, res) => {
-  res.json([...books.values()]);
-});
-
-// Get book by id
-router.get('/:id', findBook, (req, res) => {
-  res.json(req.book);
-});
-
-// Update book information
-router.put('/:id', findBook, (req, res) => {
-  const errors = validate(req.body, { requireAll: false });
-  if (errors.length) {
-    return res.status(400).json({ error: 'Validation failed', details: errors });
-  }
-
-  const updated = { ...req.book, ...pick(req.body) };
-  books.set(updated.id, updated);
-  res.json(updated);
-});
-
-// Remove book from library
-router.delete('/:id', findBook, (req, res) => {
-  books.delete(req.book.id);
-  res.status(204).end();
-});
+router
+  .route('/:id')
+  // Get book by id
+  .get(findBook, (req, res) => {
+    res.json(req.book);
+  })
+  // Update book information
+  .put(findBook, validateBody({ requireAll: false }), (req, res) => {
+    const updated = { ...req.book, ...pickFields(req.body) };
+    books.set(updated.id, updated);
+    res.json(updated);
+  })
+  // Remove book from library
+  .delete(findBook, (req, res) => {
+    books.delete(req.book.id);
+    res.status(204).end();
+  })
+  .all(methodNotAllowed('GET, PUT, DELETE'));
 
 export default router;

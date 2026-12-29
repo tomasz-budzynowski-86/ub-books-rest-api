@@ -22,30 +22,38 @@ The API listens on `http://localhost:3000`. Set the `PORT` environment variable 
 
 | Method | Path | Description | Success |
 |---|---|---|---|
-| POST | `/books` | Add a book | 201 |
+| POST | `/books` | Add a book  to library | 201 |
 | GET | `/books` | List books | 200 |
-| GET | `/books/:id` | Get a book | 200 |
-| PUT | `/books/:id` | Update a book (partial updates allowed) | 200 |
-| DELETE | `/books/:id` | Remove a book | 204 |
+| GET | `/books/:id` | List book by id| 200 |
+| PUT | `/books/:id` | Update book information | 200 |
+| DELETE | `/books/:id` | Remove a book from library | 204 |
 
 Book: `{ "name": string, "author": string, "year": string, "available": non-negative integer }` plus a generated `id`.
-Errors return JSON `{ "error": "...", "details": [...] }` with 400 (validation, invalid JSON) or 404 (unknown book or route).
+Errors are JSON: `{ "error": "..." }`, with an extra `details` array for validation errors (400).
+Status codes: 400 (validation, invalid JSON), 404 (unknown book or route), 405 (unsupported method, with an `Allow` header), 500 (unexpected error).
+The request body must be a JSON object (`Content-Type: application/json`).
 
 ## Tests
-
-Start the API first, then:
 
 **Automated (pytest)**
 
 ```
 python -m venv .venv
-.venv\Scripts\activate
+.venv\Scripts\activate      # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
-pytest
+python run_tests.py
 ```
 
-- `API_BASE_URL` selects another host/port (default `http://localhost:3000`).
-- `pytest -m positive` / `pytest -m negative` run only happy-path / error-handling tests.
-- An HTML report is generated in `reports/report.html`.
+`run_tests.py` starts the API on a free port, runs the tests and stops it. Options:
 
-**Manual**: open `tests/manual/positive.http` and `tests/manual/negative.http` in VS Code with the REST Client extension.
+```
+python run_tests.py --suite positive          # or: negative
+python run_tests.py update routing            # selected files (test_update_book.py, test_routing.py)
+python run_tests.py -s negative update        # combine suite and files
+python run_tests.py --base-url http://localhost:3000   # use an already running API (or set API_BASE_URL)
+python run_tests.py --no-report               # skip the HTML report
+```
+
+A self-contained HTML report is generated in `test_reports/YYYYMMDD_HHMM.html` (override with `--report PATH`). Plain `pytest` also works when the API is already running (`npm start`) and writes the same report (`--html=PATH` to override, `-p no:html` to disable).
+
+**Manual** (API must be running): open `tests/manual/positive.http` and `tests/manual/negative.http` in VS Code with the REST Client extension.

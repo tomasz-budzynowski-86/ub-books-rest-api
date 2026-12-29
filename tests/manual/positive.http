@@ -1,36 +1,36 @@
 @baseUrl = http://localhost:3000
 
-### 1.1 Add a book_1 -> 201, returns book with generated id
+### 1.1 Add first book -> 201, returns book with generated id
 # @name createBook
 POST {{baseUrl}}/books
 Content-Type: application/json
 
 {
-  "name": "Clean Code",
-  "author": "Robert C. Martin",
-  "year": "2008",
+  "name": "Moja Jugoslawia",
+  "author": "Goran Vojnovic",
+  "year": "2019",
   "available": 5
 }
 
 ###
 @bookId1 = {{createBook.response.body.$.id}}
 
-### 1.2 Add a book_2 -> 201, returns book with generated id
+### 1.2 Add second book -> 201, returns book with generated id
 # @name createBook2
 POST {{baseUrl}}/books
 Content-Type: application/json
 
 {
-  "name": "The Pragmatic Programmer",
-  "author": "Andrew Hunt",
-  "year": "1999",
+  "name": "Balkanskie upiory",
+  "author": "Robert D. Kaplan",
+  "year": "2022",
   "available": 10
 }
 
 ###
 @bookId2 = {{createBook2.response.body.$.id}}
 
-### 2. List books -> 200, array containing the created book
+### 2. List books -> 200, array containing both created books
 GET {{baseUrl}}/books
 
 ### 3. Get book by id -> 200
@@ -49,9 +49,9 @@ PUT {{baseUrl}}/books/{{bookId2}}
 Content-Type: application/json
 
 {
-  "name": "The Pragmatic Programmer (20th Anniversary Edition)",
-  "author": "Andrew Hunt",
-  "year": "2019",
+  "name": "Balkanskie upiory. Podroz przez historie",
+  "author": "Robert D. Kaplan",
+  "year": "2022",
   "available": 0
 }
 
@@ -60,3 +60,6 @@ DELETE {{baseUrl}}/books/{{bookId1}}
 
 ### 7. Get deleted book -> 404 (confirms deletion)
 GET {{baseUrl}}/books/{{bookId1}}
+
+### Cleanup
+DELETE {{baseUrl}}/books/{{bookId2}}

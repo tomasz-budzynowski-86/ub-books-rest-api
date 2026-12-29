@@ -1,16 +1,12 @@
 # Node.js
 node_modules/
-npm-debug.log*
 
 # Python (tests)
 .venv/
-venv/
 __pycache__/
-*.pyc
 .pytest_cache/
-reports/
+test_reports/
 
-# Environment and system
-.env
+# System
 .DS_Store
 Thumbs.db

@@ -2,6 +2,16 @@ import pytest
 
 BOOK_FIELDS = {"id", "name", "author", "year", "available"}
 REQUIRED_FIELDS = ("name", "author", "year", "available")
+JSON_HEADERS = {"Content-Type": "application/json"}
+
+NON_OBJECT_BODY_CASES = [
+    pytest.param({"data": "[1, 2]", "headers": JSON_HEADERS}, id="array"),
+    pytest.param({"data": "null", "headers": JSON_HEADERS}, id="null"),
+    pytest.param({"data": '"text"', "headers": JSON_HEADERS}, id="string"),
+    pytest.param({"data": "123", "headers": JSON_HEADERS}, id="number"),
+    pytest.param({}, id="missing-body"),
+    pytest.param({"data": '{"name": "x"}', "headers": {"Content-Type": "text/plain"}}, id="non-json-content-type"),
+]
 
 INVALID_FIELD_CASES = [
     pytest.param("name", "", id="empty-name"),

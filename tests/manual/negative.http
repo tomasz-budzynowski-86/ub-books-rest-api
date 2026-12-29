@@ -6,9 +6,9 @@ POST {{baseUrl}}/books
 Content-Type: application/json
 
 {
-  "name": "Refactoring",
-  "author": "Martin Fowler",
-  "year": "1999",
+  "name": "Balkanskie upiory. Podroz przez historie",
+  "author": "Robert D. Kaplan",
+  "year": "2022",
   "available": 2
 }
 
@@ -48,9 +48,9 @@ POST {{baseUrl}}/books
 Content-Type: application/json
 
 {
-  "name": "Refactoring",
-  "author": "Martin Fowler",
-  "year": "1999",
+  "name": "Balkanskie upiory.",
+  "author": "Robert D. Kaplan",
+  "year": "2022",
   "available": -1
 }
 
@@ -59,9 +59,9 @@ POST {{baseUrl}}/books
 Content-Type: application/json
 
 {
-  "name": "Refactoring",
-  "author": "Martin Fowler",
-  "year": "1999",
+  "name": "Balkanskie upiory.",
+  "author": "Robert D. Kaplan",
+  "year": "2022",
   "available": 1.5
 }
 
@@ -114,8 +114,11 @@ DELETE {{baseUrl}}/books/does-not-exist
 ### Unknown route -> 404
 GET {{baseUrl}}/unknown
 
-### Unsupported method on collection -> 404
+### Unsupported method on collection -> 405
 DELETE {{baseUrl}}/books
+
+### Unsupported method on item -> 405
+POST {{baseUrl}}/books/{{bookId}}
 
 ### Cleanup
 DELETE {{baseUrl}}/books/{{bookId}}
