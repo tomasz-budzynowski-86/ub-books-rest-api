@@ -1,0 +1,121 @@
+@baseUrl = http://localhost:3000
+
+### Setup: create a book used by update/delete cases
+# @name createBook
+POST {{baseUrl}}/books
+Content-Type: application/json
+
+{
+  "name": "Refactoring",
+  "author": "Martin Fowler",
+  "year": "1999",
+  "available": 2
+}
+
+###
+@bookId = {{createBook.response.body.$.id}}
+
+### POST: missing required fields -> 400
+POST {{baseUrl}}/books
+Content-Type: application/json
+
+{
+  "name": "Only name"
+}
+
+### POST: empty body object -> 400
+POST {{baseUrl}}/books
+Content-Type: application/json
+
+{}
+
+### POST: no body -> 400
+POST {{baseUrl}}/books
+
+### POST: wrong field types -> 400
+POST {{baseUrl}}/books
+Content-Type: application/json
+
+{
+  "name": 123,
+  "author": "",
+  "year": 2008,
+  "available": "five"
+}
+
+### POST: negative "available" -> 400
+POST {{baseUrl}}/books
+Content-Type: application/json
+
+{
+  "name": "Refactoring",
+  "author": "Martin Fowler",
+  "year": "1999",
+  "available": -1
+}
+
+### POST: non-integer "available" -> 400
+POST {{baseUrl}}/books
+Content-Type: application/json
+
+{
+  "name": "Refactoring",
+  "author": "Martin Fowler",
+  "year": "1999",
+  "available": 1.5
+}
+
+### POST: body is not an object -> 400
+POST {{baseUrl}}/books
+Content-Type: application/json
+
+["not", "an", "object"]
+
+### POST: malformed JSON -> 400 "Invalid JSON body"
+POST {{baseUrl}}/books
+Content-Type: application/json
+
+{ "name": "Broken", 
+
+### GET: unknown id -> 404
+GET {{baseUrl}}/books/does-not-exist
+
+### PUT: unknown id -> 404
+PUT {{baseUrl}}/books/does-not-exist
+Content-Type: application/json
+
+{
+  "available": 1
+}
+
+### PUT: empty body object -> 400
+PUT {{baseUrl}}/books/{{bookId}}
+Content-Type: application/json
+
+{}
+
+### PUT: invalid field value -> 400
+PUT {{baseUrl}}/books/{{bookId}}
+Content-Type: application/json
+
+{
+  "available": "many"
+}
+
+### PUT: malformed JSON -> 400
+PUT {{baseUrl}}/books/{{bookId}}
+Content-Type: application/json
+
+{ "available": 
+
+### DELETE: unknown id -> 404
+DELETE {{baseUrl}}/books/does-not-exist
+
+### Unknown route -> 404
+GET {{baseUrl}}/unknown
+
+### Unsupported method on collection -> 404
+DELETE {{baseUrl}}/books
+
+### Cleanup
+DELETE {{baseUrl}}/books/{{bookId}}

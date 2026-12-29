@@ -1,0 +1,62 @@
+@baseUrl = http://localhost:3000
+
+### 1.1 Add a book_1 -> 201, returns book with generated id
+# @name createBook
+POST {{baseUrl}}/books
+Content-Type: application/json
+
+{
+  "name": "Clean Code",
+  "author": "Robert C. Martin",
+  "year": "2008",
+  "available": 5
+}
+
+###
+@bookId1 = {{createBook.response.body.$.id}}
+
+### 1.2 Add a book_2 -> 201, returns book with generated id
+# @name createBook2
+POST {{baseUrl}}/books
+Content-Type: application/json
+
+{
+  "name": "The Pragmatic Programmer",
+  "author": "Andrew Hunt",
+  "year": "1999",
+  "available": 10
+}
+
+###
+@bookId2 = {{createBook2.response.body.$.id}}
+
+### 2. List books -> 200, array containing the created book
+GET {{baseUrl}}/books
+
+### 3. Get book by id -> 200
+GET {{baseUrl}}/books/{{bookId1}}
+
+### 4. Update book (partial) -> 200, only "available" changes
+PUT {{baseUrl}}/books/{{bookId1}}
+Content-Type: application/json
+
+{
+  "available": 3
+}
+
+### 5. Update book (all fields) -> 200
+PUT {{baseUrl}}/books/{{bookId2}}
+Content-Type: application/json
+
+{
+  "name": "The Pragmatic Programmer (20th Anniversary Edition)",
+  "author": "Andrew Hunt",
+  "year": "2019",
+  "available": 0
+}
+
+### 6. Delete book -> 204
+DELETE {{baseUrl}}/books/{{bookId1}}
+
+### 7. Get deleted book -> 404 (confirms deletion)
+GET {{baseUrl}}/books/{{bookId1}}
